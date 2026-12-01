@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.local
+dist/
+build/
+backend/storage/certificates/*.pdf
+!backend/storage/certificates/.gitkeep
+*.log
+.DS_Store
