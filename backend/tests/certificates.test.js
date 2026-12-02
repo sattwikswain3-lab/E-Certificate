@@ -14,9 +14,7 @@ import {
   generateCertificatePdfBuffer,
 } from '../src/utils/certificateGenerator.js';
 
-const TEST_DB_URI =
-  process.env.TEST_MONGODB_URI ||
-  'mongodb://127.0.0.1:27017/ecertificate_test_suite';
+const TEST_DATABASE_PATH = process.env.TEST_DATABASE_PATH || ':memory:';
 
 let server;
 let baseUrl;
@@ -33,8 +31,7 @@ async function jsonRequest(route, { method = 'GET', body } = {}) {
 
 describe('E-Certificate Portal Full-Stack Integration Tests', () => {
   before(async () => {
-    await connectDatabase(TEST_DB_URI);
-    await Certificate.syncIndexes();
+    connectDatabase(TEST_DATABASE_PATH);
 
     const app = createApp();
     server = http.createServer(app);

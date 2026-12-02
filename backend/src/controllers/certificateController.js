@@ -30,7 +30,7 @@ function isDuplicateKeyError(err) {
 
 /**
  * POST /api/certificates/generate
- * Enforces ONE EMAIL = ONE CERTIFICATE using an atomic MongoDB insert
+ * Enforces ONE EMAIL = ONE CERTIFICATE using an atomic SQLite insert
  * backed by a unique index on normalizedEmail.
  */
 export async function generateCertificate(req, res, next) {
@@ -49,9 +49,7 @@ export async function generateCertificate(req, res, next) {
     const normalizedEmail = emailResult.value;
 
     // Fast pre-check (the authoritative guarantee is the unique index insert below)
-    const existing = await Certificate.findOne({ normalizedEmail })
-      .select('_id status')
-      .lean();
+    const existing = Certificate.findOne({ normalizedEmail });
     if (existing) {
       return res.status(409).json({
         message: DUPLICATE_EMAIL_MESSAGE,
@@ -101,16 +99,15 @@ export async function generateCertificate(req, res, next) {
         fullName,
       });
 
-      reservation.status = 'generated';
-      reservation.storageReference = pdfResult.storageReference;
-      reservation.generatedAt = new Date();
-      await reservation.save();
+      const updated = Certificate.updateById(reservation._id, {
+        status: 'generated',
+        storageReference: pdfResult.storageReference,
+        generatedAt: new Date(),
+      });
+      Object.assign(reservation, updated);
     } catch (pdfErr) {
       // Roll back incomplete reservation only if PDF creation itself failed
-      await Certificate.deleteOne({
-        _id: reservation._id,
-        status: 'processing',
-      }).catch(() => {});
+      Certificate.deleteProcessing(reservation._id);
       throw pdfErr;
     }
 
@@ -142,7 +139,7 @@ export async function checkCertificateExists(req, res, next) {
     }
 
     const exists = Boolean(
-      await Certificate.exists({
+      Certificate.exists({
         normalizedEmail: emailResult.value,
         status: 'generated',
       })
@@ -181,9 +178,7 @@ export async function downloadCertificate(req, res, next) {
       });
     }
 
-    const cert = await Certificate.findOne({ certificateId })
-      .select('+accessTokenHash')
-      .lean();
+    const cert = Certificate.findOne({ certificateId });
 
     if (!cert || cert.status !== 'generated') {
       return res.status(404).json({ message: 'Certificate not found.' });

@@ -1,11 +1,9 @@
 import { env } from './config/env.js';
 import { connectDatabase } from './config/db.js';
-import { Certificate } from './models/Certificate.js';
 import { createApp } from './app.js';
 
 async function startServer() {
-  await connectDatabase(env.mongodbUri);
-  await Certificate.syncIndexes();
+  connectDatabase(env.databasePath);
 
   const app = createApp();
   app.listen(env.port, () => {

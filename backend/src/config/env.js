@@ -15,7 +15,9 @@ export const env = {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
-  mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/ecertificate',
+  databasePath: process.env.DATABASE_PATH
+    ? path.resolve(backendRoot, process.env.DATABASE_PATH)
+    : path.join(backendRoot, 'storage', 'ecertificate.sqlite'),
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT) || 587,

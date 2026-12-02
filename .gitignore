@@ -5,5 +5,6 @@ dist/
 build/
 backend/storage/certificates/*.pdf
 !backend/storage/certificates/.gitkeep
+backend/storage/*.sqlite*
 *.log
 .DS_Store
